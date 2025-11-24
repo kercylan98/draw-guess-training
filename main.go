@@ -22,7 +22,7 @@ var (
 func main() {
 	// Initialize $P Recognizer
 	rec = engine.NewRecognizer()
-	
+
 	// Load QuickDraw Data
 	log.Println("Loading QuickDraw data from ./data directory...")
 	// Load 50 samples per category to keep it fast but accurate enough
@@ -30,7 +30,7 @@ func main() {
 	if err != nil {
 		log.Printf("Warning: Could not load data: %v", err)
 	}
-	
+
 	// Also keep our hardcoded shapes for testing if data folder is empty
 	if len(rec.Templates) == 0 {
 		log.Println("No data found in ./data. Using demo templates.")
@@ -56,25 +56,25 @@ func handleGetStats(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	
+
 	mu.Lock()
 	defer mu.Unlock()
-	
+
 	// Count templates per category
 	categoryCount := make(map[string]int)
 	for _, t := range rec.Templates {
 		categoryCount[t.Name]++
 	}
-	
+
 	// Get all categories
 	classes := rec.GetClasses()
-	
+
 	// Build stats
 	type CategoryStat struct {
 		Name  string `json:"name"`
 		Count int    `json:"count"`
 	}
-	
+
 	var stats []CategoryStat
 	for _, name := range classes {
 		stats = append(stats, CategoryStat{
@@ -82,12 +82,12 @@ func handleGetStats(w http.ResponseWriter, r *http.Request) {
 			Count: categoryCount[name],
 		})
 	}
-	
+
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
-		"totalTemplates": len(rec.Templates),
+		"totalTemplates":  len(rec.Templates),
 		"totalCategories": len(classes),
-		"categories": stats,
+		"categories":      stats,
 	})
 }
 
@@ -158,16 +158,16 @@ func handleGetClasses(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	
+
 	mu.Lock()
 	defer mu.Unlock()
-	
+
 	classes := rec.GetClasses()
-	
+
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"classes": classes,
-		"count": len(classes),
+		"count":   len(classes),
 	})
 }
 
@@ -188,7 +188,7 @@ func handleAugment(w http.ResponseWriter, r *http.Request) {
 	for i, stroke := range input.Strokes {
 		strokesInt[i] = stroke
 	}
-	
+
 	variations := engine.Augment(strokesInt)
 
 	w.Header().Set("Content-Type", "application/json")
@@ -198,9 +198,9 @@ func handleAugment(w http.ResponseWriter, r *http.Request) {
 }
 
 type BatchTrainInput struct {
-	Label   string           `json:"label"`
-	Samples [][][][2]int     `json:"samples"`
-	Color   string           `json:"color"`
+	Label   string       `json:"label"`
+	Samples [][][][2]int `json:"samples"`
+	Color   string       `json:"color"`
 }
 
 func handleTrainBatch(w http.ResponseWriter, r *http.Request) {
@@ -288,9 +288,9 @@ func handleTrainBatchInternal(w http.ResponseWriter, input BatchTrainInput) {
 }
 
 type TrainInput struct {
-	Label   string         `json:"label"`
-	Strokes [][][2]int     `json:"strokes"`
-	Color   string         `json:"color"`
+	Label   string     `json:"label"`
+	Strokes [][][2]int `json:"strokes"`
+	Color   string     `json:"color"`
 }
 
 func handleTrain(w http.ResponseWriter, r *http.Request) {

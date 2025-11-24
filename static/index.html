@@ -41,7 +41,6 @@
             overflow: hidden;
         }
         
-        /* Left Toolbar */
         .toolbar {
             width: 50px;
             background-color: #333333;
@@ -68,7 +67,6 @@
         .tool-btn:hover { background-color: #444; color: white; }
         .tool-btn.active { background-color: #444; border-color: #555; color: white; }
         
-        /* Center Canvas Area */
         .canvas-area {
             flex: 1;
             background-color: var(--bg-color);
@@ -89,14 +87,42 @@
             cursor: crosshair;
         }
         
-        /* Right Panel */
         .sidebar {
-            width: 320px;
+            width: 350px;
             background-color: var(--panel-bg);
             border-left: 1px solid var(--border-color);
             display: flex;
             flex-direction: column;
         }
+        
+        /* Tabs */
+        .tabs {
+            display: flex;
+            background-color: #2d2d2d;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+        .tab:hover { background-color: #333; }
+        .tab.active { 
+            border-bottom-color: var(--accent-color); 
+            color: white;
+            font-weight: bold;
+        }
+        
+        .tab-content {
+            display: none;
+            flex: 1;
+            overflow-y: auto;
+        }
+        .tab-content.active { display: flex; flex-direction: column; }
         
         .sidebar-section {
             padding: 15px;
@@ -110,7 +136,6 @@
             font-weight: bold;
         }
         
-        /* Buttons */
         .btn {
             background-color: var(--accent-color);
             color: white;
@@ -125,8 +150,52 @@
         .btn:hover { filter: brightness(1.1); }
         .btn-outline { background: transparent; border: 1px solid #555; color: #ccc; }
         .btn-outline:hover { background: #333; }
+        .btn-small { padding: 4px 8px; font-size: 11px; width: auto; }
         
-        /* Augmentation Grid */
+        /* Stats */
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            font-size: 12px;
+            border-bottom: 1px solid #333;
+        }
+        .stat-value { color: var(--accent-color); font-weight: bold; }
+        
+        /* Threshold slider */
+        .slider-container {
+            margin: 10px 0;
+        }
+        .slider {
+            width: 100%;
+            margin: 5px 0;
+        }
+        .slider-value {
+            display: inline-block;
+            width: 50px;
+            text-align: right;
+            color: var(--accent-color);
+        }
+        
+        /* Category list */
+        .category-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px;
+            margin: 2px 0;
+            background: #333;
+            border-radius: 3px;
+            font-size: 12px;
+        }
+        .category-count {
+            background: var(--accent-color);
+            color: white;
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-size: 10px;
+        }
+        
         .aug-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -153,7 +222,6 @@
         }
         .aug-item canvas { width: 100%; height: 100%; border: none; }
         
-        /* Status Bar */
         .status-bar {
             height: 24px;
             background-color: var(--accent-color);
@@ -174,7 +242,6 @@
             margin-bottom: 5px;
         }
         
-        /* Modal */
         .modal {
             display: none;
             position: fixed;
@@ -187,13 +254,56 @@
         .modal-content {
             background: var(--panel-bg);
             border: 1px solid var(--border-color);
-            width: 400px;
+            width: 500px;
+            max-height: 80vh;
             padding: 20px;
             box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            overflow-y: auto;
         }
         
         .color-picker-wrapper { width: 100%; height: 30px; border: 1px solid #555; overflow: hidden; position: relative; margin-bottom: 10px; }
         input[type="color"] { width: 150%; height: 150%; position: absolute; top: -25%; left: -25%; cursor: pointer; }
+        
+        .result-item {
+            padding: 5px 0;
+            border-bottom: 1px solid #333;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .result-item:hover { background: #333; }
+        
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 20px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider-switch {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #555;
+            transition: .4s;
+            border-radius: 20px;
+        }
+        .slider-switch:before {
+            position: absolute;
+            content: "";
+            height: 14px;
+            width: 14px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider-switch {
+            background-color: var(--accent-color);
+        }
+        input:checked + .slider-switch:before {
+            transform: translateX(20px);
+        }
     </style>
 </head>
 <body>
@@ -214,28 +324,86 @@
         </div>
         
         <div class="sidebar">
-            <div class="sidebar-section">
-                <div class="sidebar-header">控制台</div>
-                <button onclick="analyzeVector()" class="btn">立即识别</button>
-                <div style="margin-top: 10px;">
-                    <div class="sidebar-header">画笔颜色</div>
-                    <div class="color-picker-wrapper">
-                        <input type="color" id="colorPicker" value="#000000">
+            <div class="tabs">
+                <div class="tab active" onclick="switchTab('recognize', this)">识别</div>
+                <div class="tab" onclick="switchTab('train', this)">训练</div>
+                <div class="tab" onclick="switchTab('stats', this)">统计</div>
+            </div>
+            
+            <!-- Recognize Tab -->
+            <div id="tab-recognize" class="tab-content active">
+                <div class="sidebar-section">
+                    <div class="sidebar-header">控制台</div>
+                    <button onclick="analyzeVector()" class="btn">立即识别</button>
+                    <div style="margin-top: 10px; display: flex; align-items: center; gap: 10px;">
+                        <label style="font-size: 12px;">连续识别:</label>
+                        <label class="switch">
+                            <input type="checkbox" id="autoRecognize" onchange="toggleAutoRecognize()">
+                            <span class="slider-switch"></span>
+                        </label>
                     </div>
+                    <div style="margin-top: 10px;">
+                        <div class="sidebar-header">置信度阈值</div>
+                        <div class="slider-container">
+                            <input type="range" id="confidenceThreshold" min="0" max="100" value="50" class="slider" oninput="updateThreshold(this.value)">
+                            <span class="slider-value" id="thresholdValue">50%</span>
+                        </div>
+                    </div>
+                    <div style="margin-top: 10px;">
+                        <div class="sidebar-header">画笔颜色</div>
+                        <div class="color-picker-wrapper">
+                            <input type="color" id="colorPicker" value="#000000">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="sidebar-section" style="flex: 1; overflow-y: auto;">
+                    <div class="sidebar-header">识别结果</div>
+                    <div id="result" style="font-size: 14px; color: white; margin-bottom: 10px;">就绪</div>
+                    <div id="topResults" class="result-list" style="font-size: 13px;"></div>
                 </div>
             </div>
             
-            <div class="sidebar-section">
-                <div class="sidebar-header">模型训练</div>
-                <input type="text" id="trainLabel" placeholder="输入名称，支持逗号分隔多个 (如: 五角星, 星形)">
-                <button onclick="openAugmentationModal()" class="btn btn-outline">生成变体并学习</button>
-                <small style="color: #888; font-size: 11px; display: block; margin-top: 5px;">💡 点击识别结果可快速填充名称</small>
+            <!-- Train Tab -->
+            <div id="tab-train" class="tab-content">
+                <div class="sidebar-section">
+                    <div class="sidebar-header">模型训练</div>
+                    <input type="text" id="trainLabel" placeholder="输入名称，支持逗号分隔多个 (如: 五角星, 星形)">
+                    <button onclick="openAugmentationModal()" class="btn btn-outline">生成变体并学习</button>
+                    <small style="color: #888; font-size: 11px; display: block; margin-top: 5px;">💡 点击识别结果可快速填充名称</small>
+                </div>
+                
+                <div class="sidebar-section" style="flex: 1; overflow-y: auto;">
+                    <div class="sidebar-header">已训练类别</div>
+                    <div id="categoryList"></div>
+                </div>
             </div>
             
-            <div class="sidebar-section" style="flex: 1; overflow-y: auto;">
-                <div class="sidebar-header">识别结果</div>
-                <div id="result" style="font-size: 14px; color: white; margin-bottom: 10px;">就绪</div>
-                <div id="topResults" class="result-list" style="font-size: 13px;"></div>
+            <!-- Stats Tab -->
+            <div id="tab-stats" class="tab-content">
+                <div class="sidebar-section">
+                    <div class="sidebar-header">数据统计</div>
+                    <div id="statsContent">
+                        <div class="stat-item">
+                            <span>总模板数:</span>
+                            <span class="stat-value" id="totalTemplates">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span>类别数量:</span>
+                            <span class="stat-value" id="totalCategories">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span>平均样本数:</span>
+                            <span class="stat-value" id="avgSamples">-</span>
+                        </div>
+                    </div>
+                    <button onclick="refreshStats()" class="btn btn-outline btn-small" style="margin-top: 10px;">刷新统计</button>
+                </div>
+                
+                <div class="sidebar-section" style="flex: 1; overflow-y: auto;">
+                    <div class="sidebar-header">类别详情</div>
+                    <div id="categoryStats"></div>
+                </div>
             </div>
         </div>
     </div>
